@@ -1,0 +1,3 @@
+/home/stefan/repos/fem/src/sharedMemoryPybind/build/CMakeFiles/shm_module.dir
+/home/stefan/repos/fem/src/sharedMemoryPybind/build/CMakeFiles/edit_cache.dir
+/home/stefan/repos/fem/src/sharedMemoryPybind/build/CMakeFiles/rebuild_cache.dir
