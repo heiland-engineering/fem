@@ -199,6 +199,9 @@ cmake --build build -j
 ```
 
 This builds the four solver executables, the `shm_module` Python extension and the `femplot` renderer.
+All of them are placed in `bin/` at the repository root (git-ignored); the build directory only holds intermediate files.
+The Python front end finds them there automatically, so a solver can be selected by name, e.g.
+`setSolver("solverLinearHeatConduction2d")`. To use binaries from another location, set the `FEM_BIN_DIR` environment variable.
 The solvers use **precompiled headers** (`pch.hpp`) to keep rebuilds fast.
 
 

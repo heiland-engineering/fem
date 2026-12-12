@@ -120,7 +120,7 @@ class Preprocessor(PreprocessorParent):
         for i in range(0,len(solverPathSplitted)-1):
             solverFolder += solverPathSplitted[i] + "/"
         
-        args = "cd " + solverFolder + " ; " + " stdbuf -oL -eL " + "./" + solverName + " " +  outputFileName + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self._PreprocessorParent__mesh._Mesh__mshFile
+        args = "cd \u0022" + solverFolder + "\u0022 ; " + " stdbuf -oL -eL " + "./" + solverName + " " +  outputFileName + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self._PreprocessorParent__mesh._Mesh__mshFile
         
         start_time = time.time()
         

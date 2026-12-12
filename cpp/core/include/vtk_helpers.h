@@ -158,7 +158,14 @@ private:
     std::unique_ptr<std::ifstream> outputFile;
     std::unique_ptr<Mesh> mesh;
     const std::size_t sizeDouble = sizeof(double);
-    const std::vector<std::string> titleIDStrings = {"Temperature\n" , "xx-Stress\n" , "xy-Stress\n", "yy-Stress\n" ,"von Mises Stress\n"};
+    const std::vector<std::string> titleIDStrings = {"Temperature\n",  
+                                                     "xx-Stress\n",
+                                                     "yy-Stress\n", 
+                                                     "zz-Stress\n",
+                                                     "yz-Stress\n", 
+                                                     "xz-Stress\n",
+                                                     "xy-Stress\n",
+                                                     "von Mises Stress\n"};
 
     // Methods
     void parseElementsToGrid(int iStart, int iEnd);

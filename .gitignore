@@ -58,6 +58,7 @@ Thumbs.db
 cpp/core/include/Eigen/
 cpp/core/include/viennacl
 build/
+bin/
 
 
 

@@ -5,7 +5,19 @@ Created on Wed Oct 18 07:24:40 2023
 
 @author: stefan
 """
+import os
+import sys
+from pathlib import Path
+
 import numpy as np
+
+# Folder with the compiled executables (solvers, femplot) and the shm_module
+# Python extension. Defaults to <repo>/bin; can be overridden with FEM_BIN_DIR.
+BIN_DIR = Path(os.environ.get("FEM_BIN_DIR", Path(__file__).resolve().parent.parent / "bin")).resolve()
+
+# Make shm_module importable
+if str(BIN_DIR) not in sys.path:
+    sys.path.insert(0, str(BIN_DIR))
 
 class Mesh():
     
@@ -98,9 +110,9 @@ class Mesh():
         import subprocess
         from shm_module import SharedMemoryInt
         
-        folder = "/home/stefan/repos/fem/src/renderer/build/"
+        folder = str(BIN_DIR) + "/"
         
-        args = "cd " + folder + " ; " + " stdbuf -oL -eL " + "./" + "femplot" + " " +  "heating_element" + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self.__mshFile
+        args = "cd \u0022" + folder + "\u0022 ; " + " stdbuf -oL -eL " + "./" + "femplot" + " " +  "heating_element" + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self.__mshFile
         
         SharedMemoryInt.createSharedMemoryObject("RendererSharedMemory",8*6)
         
@@ -314,9 +326,9 @@ class PreprocessorParent():
         import subprocess
         from shm_module import SharedMemoryInt
         
-        folder = "/home/stefan/repos/fem/build/cpp/renderer/"
+        folder = str(BIN_DIR) + "/"
         
-        args = "cd " + folder + " ; " + " stdbuf -oL -eL " + "./" + "femplot" + " " +  "NOOUTPUT" " " + "\u0022" + os.getcwd() + "\u0022" + " " + self.__mshFile
+        args = "cd \u0022" + folder + "\u0022 ; " + " stdbuf -oL -eL " + "./" + "femplot" + " " +  "NOOUTPUT" " " + "\u0022" + os.getcwd() + "\u0022" + " " + self.__mshFile
 
 
         SharedMemoryInt.createSharedMemoryObject("RendererSharedMemory",8*8)
@@ -358,11 +370,16 @@ class PreprocessorParent():
                 
                 
     def setSolver(self,solverPath):
-        # This function sets the Path for the solver that should be used.
+        # This function sets the solver that should be used. Either the name of
+        # a solver in BIN_DIR (e.g. "solverLinearHeatConduction2d") or a path to
+        # a solver executable.
         
         solverName = solverPath.split("/")[-1]
         
         if solverName in self.__solvers:
+            
+            if "/" not in solverPath:
+                solverPath = str(BIN_DIR / solverName)
             
             self.__solver = solverPath
             
@@ -383,6 +400,7 @@ class PostprocessorParent():
     __frequency   = [] # The simulation frequency from the output file 
     __valMaxMin   = [] # The minimum and maximum values for each variable saved in the output file
     __mesh        = [] # The Mesh class object which corresponds to the output data
+    __domainDim   = [] # Dimension of the Domain (2D or 3D)
     
     # private methods ---------------------------------------------------------
              
@@ -418,9 +436,9 @@ class PostprocessorParent():
         import subprocess
         from shm_module import SharedMemoryInt
         
-        folder = "/home/stefan/repos/fem/build/cpp/renderer/"
+        folder = str(BIN_DIR) + "/"
         
-        args = "cd " + folder + " ; " + " stdbuf -oL -eL " + "./" + "femplot" + " " + self.__outputFile + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self.__mshFile
+        args = "cd \u0022" + folder + "\u0022 ; " + " stdbuf -oL -eL " + "./" + "femplot" + " " + self.__outputFile + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self.__mshFile
         
         timestamp = -1
         
@@ -453,3 +471,7 @@ class PostprocessorParent():
         # Links a mesh object to the Postprocessor. 
         # The number of nodes from the simulation output file must be equal to the number of nodes of the imported mesh.
         self.__mshFile = mshFile
+
+        mesh = Mesh(mshFile)
+        self.__domainDim = np.max(mesh._Mesh__PhysicalNames.dimension)
+        

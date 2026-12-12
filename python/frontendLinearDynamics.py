@@ -24,7 +24,7 @@ class Preprocessor(PreprocessorParent):
       
     def __init__(self):
         # Constructor of the preprocessor class. Calls PreprocessorParent(projectName)
-        self._PreprocessorParent__importSolversList(["solverLinearDynamics2d"])    
+        self._PreprocessorParent__importSolversList(["solverLinearDynamics2d","solverLinearDynamics3d"])    
         
         
     def __checkIfComplete(self):
@@ -55,6 +55,20 @@ class Preprocessor(PreprocessorParent):
             if self._PreprocessorParent__BoundaryConditions.values[i] == []:
                 
                 raise Exception('Boundary Condition is missing:' + str(self._PreprocessorParent__BoundaryConditions.physicalTag[i]))
+    
+    
+    def __getDomainDim(self):
+        # Returns the dimension of the domain (2 or 3). It is known after a mesh has been linked.
+        
+        domainDim = self._PreprocessorParent__domainDim
+
+        # Before linkMesh the attribute is still the initial empty list; afterwards it is
+        # a numpy integer (comparing that with [] would raise a ValueError in numpy)
+        if isinstance(domainDim, list):
+
+            raise Exception('please link a mesh first')
+
+        return int(domainDim)
     
     
     # public -----------------------------------------------------------------
@@ -94,14 +108,26 @@ class Preprocessor(PreprocessorParent):
             raise Exception('The following boundary type does not exist:_' + boundaryType)
         
 
-        self._PreprocessorParent__setBoundConditionBase(physicalTag, boundaryType=boundaryTypeID, listValues=values, listValuesDim=[1,1])
+        domainDim = self.__getDomainDim()
+        
+        if len(values) != domainDim:
+            
+            raise Exception('boundary condition error: ' + str(domainDim) + ' values expected (one per direction), got ' + str(len(values)))
+        
+        self._PreprocessorParent__setBoundConditionBase(physicalTag, boundaryType=boundaryTypeID, listValues=values, listValuesDim=[1]*domainDim)
             
     
     def setInitialCondition(self,vel,stress):
         # Sets the initial values for the velocity field of the simulation. 
         # Calls the function `PreprocessorParent.setInitialConditionSkalar`.
         
-        self._PreprocessorParent__setInitialConditionBase(values=[vel[0],vel[1]])
+        domainDim = self.__getDomainDim()
+        
+        if len(vel) != domainDim:
+            
+            raise Exception('initial condition error: ' + str(domainDim) + ' velocity components expected, got ' + str(len(vel)))
+        
+        self._PreprocessorParent__setInitialConditionBase(values=list(vel))
         
                 
     def runSolver(self, outputFileName):
@@ -121,7 +147,7 @@ class Preprocessor(PreprocessorParent):
         for i in range(0,len(solverPathSplitted)-1):
             solverFolder += solverPathSplitted[i] + "/"
         
-        args = "cd " + solverFolder + " ; " + " stdbuf -oL -eL " + "./" + solverName + " " +  outputFileName + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self._PreprocessorParent__mesh._Mesh__mshFile
+        args = "cd \u0022" + solverFolder + "\u0022 ; " + " stdbuf -oL -eL " + "./" + solverName + " " +  outputFileName + " " + "\u0022" + os.getcwd() + "\u0022" + " " + self._PreprocessorParent__mesh._Mesh__mshFile
         
         start_time = time.time()
         
@@ -143,6 +169,7 @@ class Preprocessor(PreprocessorParent):
         
         # Boundary Conditions
         boundaryConditions = np.zeros([self._PreprocessorParent__numOfTimeSteps,len(self._PreprocessorParent__BoundaryConditions.physicalTag)*self._PreprocessorParent__domainDim])
+
         for i in range(0,len(self._PreprocessorParent__BoundaryConditions.physicalTag)):
             for j in range(0,self._PreprocessorParent__domainDim):
                 boundaryConditions[:,i+len(self._PreprocessorParent__BoundaryConditions.physicalTag)*j]   = self._PreprocessorParent__BoundaryConditions.values[i][j]
@@ -194,31 +221,72 @@ class Postprocessor(PostprocessorParent):
         
     def plotResults(self, var, tVal=-1,fps=10, showGridlines=False):
         # Calls PostprocessorParent.plotResultsBase(fig,ax,PostprocessorParent.outputData,tVal)
+
+        if self._PostprocessorParent__domainDim == 2:
         
-        if var == 'sigma_xx':
+            if var == 'sigma_xx':
             
-            varInt = 0
-            titleID = 1
+                varInt  = 0
+                titleID = 1
+
+            elif var == 'sigma_yy':
             
-        elif var == 'sigma_xy':
+                varInt  = 2
+                titleID = 2
             
-            varInt = 1
-            titleID = 2
+            elif var == 'sigma_xy':
             
-        elif var == 'sigma_yy':
+                varInt  = 1
+                titleID = 6
             
-            varInt = 2
-            titleID = 3
-            
-        elif var == 'mises':
+            elif var == 'mises':
                 
-            varInt = 3
-            titleID = 4
+                varInt  = 3
+                titleID = 7
             
+            else:
+    
+                raise Exception('The variable name is not defined')
+
         else:
+
+            if var == 'sigma_xx':
             
-            raise Exception('The variable name is not defined')
+                varInt  = 0
+                titleID = 1
+
+            elif var == 'sigma_yy':
             
+                varInt  = 2
+                titleID = 2
+
+            elif var == 'sigma_zz':
+            
+                varInt  = 5
+                titleID = 3
+
+            elif var == 'sigma_yz':
+            
+                varInt  = 4
+                titleID = 4
+
+            elif var == 'sigma_xz':
+            
+                varInt  = 3
+                titleID = 5
+            
+            elif var == 'sigma_xy':
+            
+                varInt  = 1
+                titleID = 6
+            
+            elif var == 'mises':
+                
+                varInt  = 6
+                titleID = 7
+            
+            else:
+    
+                raise Exception('The variable name is not defined')
+
         self._PostprocessorParent__plotResultsBase(titleID, tVal,varInt,fps,1,showGridlines)
-        
-        
